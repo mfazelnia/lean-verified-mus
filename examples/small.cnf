@@ -1,0 +1,5 @@
+c a, (not a or b), (not b)
+p cnf 2 3
+1 0
+-1 2 0
+-2 0
