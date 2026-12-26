@@ -1,6 +1,7 @@
 """Compare `marco` with an independent brute-force enumeration on random small CNFs.
 
-Run from the project root after `lake build marco`:  python3 tests/brute_force.py
+Run from the project root after `lake build marco`:
+    python3 tests/brute_force.py [count] [--z3]
 """
 import itertools
 import random
@@ -11,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 EXE = Path(".lake/build/bin/marco").resolve()
+Z3 = ["--z3"] if "--z3" in sys.argv else []
 
 
 def brute(v, clauses):
@@ -41,7 +43,7 @@ def check(seed):
         f.write(text)
         f.flush()
         for flags in ([], ["--low"]):
-            out = subprocess.run([EXE, *flags, f.name], capture_output=True, text=True,
+            out = subprocess.run([EXE, *Z3, *flags, f.name], capture_output=True, text=True,
                                  check=True, timeout=30).stdout.splitlines()
             got = {k: [frozenset(map(int, l.split()[1:])) for l in out if l.startswith(k)]
                    for k in ("MUS", "MSS")}
@@ -51,7 +53,7 @@ def check(seed):
     return len(want[0])
 
 
-count = int(sys.argv[1]) if len(sys.argv) > 1 else 400
+count = next((int(a) for a in sys.argv[1:] if a.isdigit()), 400)
 with ThreadPoolExecutor(4) as pool:
     results = list(pool.map(check, range(count)))
 bad = [r for r in results if isinstance(r, str)]

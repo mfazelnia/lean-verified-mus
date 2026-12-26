@@ -4,3 +4,5 @@ import MUSes
 #print axioms MUSes.mem_marco_mss
 #print axioms MUSes.marco_nodup
 #print axioms MUSes.cnfSolver
+#print axioms MUSes.mem_marcoProg_mus
+#print axioms MUSes.mem_marcoProg_mss

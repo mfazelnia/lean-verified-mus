@@ -14,27 +14,35 @@ inductive Answer (n : ℕ) where
   | sat (T : Finset (Fin n))
   | unsat (C : Finset (Fin n))
 
-/-- A correct solver. The `check_*` fields are the "solver is correct" assumption. -/
-structure Solver (n : ℕ) where
+/-- What satisfiability means for the constraints, in any logic: the only requirement is that
+removing constraints keeps a set satisfiable. -/
+structure Constraints (n : ℕ) where
   Sat : Finset (Fin n) → Prop
   mono : ∀ {S T}, S ⊆ T → Sat T → Sat S
+
+/-- The answer `a` to "is `S` satisfiable?" is correct. -/
+def Constraints.Correct (P : Constraints n) (S : Finset (Fin n)) : Answer n → Prop
+  | .sat T => S ⊆ T ∧ P.Sat T
+  | .unsat C => C ⊆ S ∧ ¬ P.Sat C
+
+/-- A solver written in Lean, with a proof that it is correct. -/
+structure Solver (n : ℕ) extends Constraints n where
   check : Finset (Fin n) → Answer n
-  check_sat : ∀ {S T}, check S = .sat T → S ⊆ T ∧ Sat T
-  check_unsat : ∀ {S C}, check S = .unsat C → C ⊆ S ∧ ¬ Sat C
+  correct : ∀ S, toConstraints.Correct S (check S)
 
 /-- Minimal unsatisfiable subset. -/
-def IsMUS (s : Solver n) (S : Finset (Fin n)) : Prop := Minimal (fun T => ¬ s.Sat T) S
+def IsMUS (s : Constraints n) (S : Finset (Fin n)) : Prop := Minimal (fun T => ¬ s.Sat T) S
 
 /-- Maximal satisfiable subset. -/
-def IsMSS (s : Solver n) (S : Finset (Fin n)) : Prop := Maximal s.Sat S
+def IsMSS (s : Constraints n) (S : Finset (Fin n)) : Prop := Maximal s.Sat S
 
-theorem isMUS_of_erase {s : Solver n} {S : Finset (Fin n)} (h : ¬ s.Sat S)
+theorem isMUS_of_erase {s : Constraints n} {S : Finset (Fin n)} (h : ¬ s.Sat S)
     (h' : ∀ i ∈ S, s.Sat (S.erase i)) : IsMUS s S := by
   refine ⟨h, fun T hT hTS i hi => ?_⟩
   by_contra hiT
   exact hT (s.mono (Finset.subset_erase.2 ⟨hTS, hiT⟩) (h' i hi))
 
-theorem isMSS_of_insert {s : Solver n} {S : Finset (Fin n)} (h : s.Sat S)
+theorem isMSS_of_insert {s : Constraints n} {S : Finset (Fin n)} (h : s.Sat S)
     (h' : ∀ i, i ∉ S → ¬ s.Sat (insert i S)) : IsMSS s S := by
   refine ⟨h, fun T hT hST i hi => ?_⟩
   by_contra hiS
